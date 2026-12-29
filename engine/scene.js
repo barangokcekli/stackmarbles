@@ -71,7 +71,7 @@ export function start(sys) {
   const tall = () => innerWidth / innerHeight < 0.9;
   const fit = () => {
     view.az = tall() ? 0.95 : 0.1; view.el = plan.rows > 1 ? 0.6 : tall() ? 0.5 : 0.34;
-    const swing = story ? [-0.12, 0, 0.12] : [0], wide = Object.values(names).map((g) => [g, g.el.offsetWidth]);
+    const swing = story ? [-0.12, 0, 0.12] : [0], wide = tags.filter((g) => !g.node || g.side).map((g) => [g, g.el.offsetWidth]);
     // Machines and names, in screen units, as [left, right, bottom, top].
     const box = () => {
       const b = [9, -9, 9, -9], grow = (x, y) => { b[0] = Math.min(b[0], x); b[1] = Math.max(b[1], x); b[2] = Math.min(b[2], y); b[3] = Math.max(b[3], y); };
