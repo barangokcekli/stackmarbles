@@ -2,6 +2,8 @@
 
 See how a software system works in 3D, then kill a part and watch what breaks. Every request is a marble.
 
+**[Try it in your browser](https://barangokcekli.github.io/stackmarbles/)**, nothing to install.
+
 ![Orders roll from a phone through an API and a queue into a database. The database dies, the queue fills up, and the API turns new orders away.](docs/queue.gif)
 
 ## Use it with Claude or Codex
@@ -103,6 +105,7 @@ The queue lengths, refused requests and recovery come from a small simulation, n
 npm install
 npm start          # http://127.0.0.1:5173/?system=kafka, reads the engine files directly
 npm run template   # rebuilds the page template after an engine change
+npm run demo       # rebuilds the live demo in docs/
 npm test           # the simulation and the single-file build
 npm run check      # every example in a real browser, needs Google Chrome
 ```

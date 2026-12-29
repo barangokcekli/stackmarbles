@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node test/serve.mjs",
     "template": "node test/template.mjs",
+    "demo": "node test/demo.mjs",
     "test": "node test/sim.test.mjs && node test/build.test.mjs",
     "check": "node test/check.mjs"
   },
