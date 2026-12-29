@@ -1,28 +1,32 @@
 # stackmarbles
 
-See how a software system works in 3D, then kill a part and watch what breaks. Every request is a marble.
+[![Tests](https://github.com/barangokcekli/stackmarbles/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/barangokcekli/stackmarbles/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Works with Claude Code and Codex](https://img.shields.io/badge/works_with-Claude_Code_%C2%B7_Codex-d97757)
+[![Live demo](https://img.shields.io/badge/live_demo-open-ffc931)](https://barangokcekli.github.io/stackmarbles/)
 
-**[Try it in your browser](https://barangokcekli.github.io/stackmarbles/)**, nothing to install.
+Ask your coding agent how a system works, and get a 3D marble machine in one HTML file. Every request is a marble. Kill a part and watch what breaks.
 
 ![Orders roll from a phone through an API and a queue into a database. The database dies, the queue fills up, and the API turns new orders away.](docs/queue.gif)
 
-## Use it with Claude or Codex
+**[Try it in your browser](https://barangokcekli.github.io/stackmarbles/)**, nothing to install.
 
-Ask a question, or point at a repository:
+## Install
 
-> How does Kafka work? Show me what happens when a consumer dies.
+You need [Node.js](https://nodejs.org) 18 or newer. There is nothing to install with npm.
 
-> Show me how this repo works, and what breaks when Redis goes down.
+### Claude Code
 
-You get one HTML file. It opens with a double click, works offline, and you can send it to anyone.
-
-**Claude Code** (2.1.275 or later):
+Type these two lines in Claude Code:
 
 ```
-/plugin install stackmarbles --marketplace barangokcekli/stackmarbles
+/plugin marketplace add barangokcekli/stackmarbles
+/plugin install stackmarbles@stackmarbles
 ```
 
-**Codex, and other agents that read skills:** copy the skill folder.
+### Codex
+
+Run this in a terminal:
 
 ```bash
 git clone https://github.com/barangokcekli/stackmarbles.git
@@ -30,25 +34,36 @@ mkdir -p ~/.agents/skills
 cp -R stackmarbles/skills/stackmarbles ~/.agents/skills/
 ```
 
-The only requirement is [Node.js](https://nodejs.org) 18 or newer. There is nothing to install with npm.
+Then start a new session.
+
+### Another agent
+
+If it reads `SKILL.md` files, copy the folder `skills/stackmarbles` to the place where it looks for skills. We have only tried Claude Code and Codex.
+
+## Use
+
+Ask in your own words, in any language:
+
+> How does Kafka work? Show me what happens when a consumer dies.
+
+> Show me how this repo works, and what breaks when Redis goes down.
+
+> DNS nasıl çalışır? Bana göster.
+
+You get one HTML file. Open it with a double click. It works offline, and you can send it to anyone.
+
+- Press the yellow button to kill a part, and press it again to bring the part back.
+- Click a machine to open it. Drag to look around.
+- Add `?demo=1` to the address to play the whole story by itself.
 
 ## Four systems to break
 
 | | |
 |---|---|
-| **The database dies.** Orders wait in the queue, and customers notice nothing until the queue is full. | `queue.json` |
-| **The cache dies.** The database is healthy, but it is too slow to answer every page view. | `cache.json` |
-| **A server dies.** One request in three fails until the health check notices. | `balancer.json` |
-| **A Kafka consumer dies.** Its partition fills up until the other consumer takes over. | `kafka.json` |
-
-Build one and open the HTML file:
-
-```bash
-cd stackmarbles/skills/stackmarbles
-node build.mjs examples/kafka.json kafka.html
-```
-
-Press the yellow button to kill a part. Click a machine to open it. Drag to look around. Add `?demo=1` to the address to play the whole story without touching anything.
+| **The database dies.** Orders wait in the queue, and customers notice nothing until the queue is full. | [Open](https://barangokcekli.github.io/stackmarbles/queue.html) |
+| **The cache dies.** The database is healthy, but it is too slow to answer every page view. | [Open](https://barangokcekli.github.io/stackmarbles/cache.html) |
+| **A server dies.** One request in three fails until the health check notices. | [Open](https://barangokcekli.github.io/stackmarbles/balancer.html) |
+| **A Kafka consumer dies.** Its partition fills up until the other consumer takes over. | [Open](https://barangokcekli.github.io/stackmarbles/kafka.html) |
 
 ![The cache is dead, the connection pool is full, and the reader sees an error](docs/cache.png)
 
@@ -85,7 +100,7 @@ A system is one JSON file:
 }
 ```
 
-Build it with `node build.mjs mine.json`. If something is wrong, the command tells you what. If the file is right, it plays the story once and reports what the viewer will see: how many answers fail, when a queue is full, and how the load moves.
+Save it as `mine.json` in `skills/stackmarbles`, and run `node build.mjs mine.json` there. You get `mine.html`. If something is wrong, the command tells you what. If the file is right, it plays the story once and reports what the viewer will see: how many answers fail, when a queue is full, and how the load moves.
 
 Every field is described in [SKILL.md](skills/stackmarbles/SKILL.md#the-json-file).
 
@@ -102,7 +117,7 @@ The queue lengths, refused requests and recovery come from a small simulation, n
 ## Work on the engine
 
 ```bash
-npm install
+npm ci
 npm start          # http://127.0.0.1:5173/?system=kafka, reads the engine files directly
 npm run template   # rebuilds the page template after an engine change
 npm run demo       # rebuilds the live demo in docs/

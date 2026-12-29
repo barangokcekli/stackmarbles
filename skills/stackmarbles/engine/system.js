@@ -39,6 +39,9 @@ export function validate(s) {
   need(f && node(f.node) && !['phone', 'tube'].includes(node(f.node).shape), '"failure.node" must name a machine that is not the phone or a tube');
   need(f && f.from > 0 && f.to > f.from && f.to < s.loop, '"failure" needs from < to, both inside the loop');
   need(f && f.kill && f.restore, '"failure" needs the button texts "kill" and "restore"');
+  // Saved answers run out because the source behind the cache is dead, not because the cache is.
+  const behind = (id, seen = new Set()) => { for (const [, b] of out(id)) if (!seen.has(b)) { seen.add(b); behind(b, seen); } return seen; };
+  for (const n of s.nodes) if (n.ttl && f) need(behind(n.id).has(f.node), `${n.id}: "ttl" only matters when a node behind it dies. Remove "ttl" and "say.expired", or change "failure.node"`);
   for (const o of s.open || []) need(node(o.node)?.parts && o.to > o.from && o.to + 0.8 <= s.loop, `open ${o.node}: needs a node with parts, and from < to, closed before the loop ends`);
   for (const k of ['normal', 'down', 'recovering']) need(s.say?.[k], `"say.${k}" is missing`);
   return e;

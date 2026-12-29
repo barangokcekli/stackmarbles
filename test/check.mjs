@@ -17,14 +17,16 @@ const one = async (f) => {
   await p.waitForFunction((x) => document.getElementById('say').textContent.startsWith(x), s.say.normal, { timeout: 40000 }).catch(() => errors.push(`${name}: never back to normal`));
   await p.close();
 };
-const files = (await readdir(DIR)).filter((x) => x.endsWith('.json'));
+// "node test/check.mjs kafka" checks one example, "single-file" only the built page. No name means everything.
+const only = process.argv.slice(2), files = (await readdir(DIR)).filter((x) => x.endsWith('.json') && (!only.length || only.includes(x.slice(0, -5))));
+for (const o of only) if (o !== 'single-file' && !files.includes(o + '.json')) errors.push('no example named ' + o);
 // Without a graphics card every page needs the whole processor, so run them one by one.
 if (process.env.CI) for (const f of files) await one(f); else await Promise.all(files.map(one));
 // Frame rate is measured one system at a time, with nothing else open.
 for (const f of files) { const p = await page(f.slice(0, -5), 1280, 720, ''); await p.waitForTimeout(2300); console.log(f, 'fps', await p.evaluate(() => window.__stackmarbles.fps)); await p.close(); }
 // The built page must open by double click, without a network.
-{ execFileSync('node', ['skills/stackmarbles/build.mjs', DIR + 'queue.json', 'shots/queue.html']);
+if (!only.length || only.includes('single-file')) { execFileSync('node', ['skills/stackmarbles/build.mjs', DIR + 'queue.json', 'shots/queue.html']);
   const c = await b.newContext({ offline: true, viewport: { width: 1280, height: 720 } }), p = await c.newPage(), asked = []; p.on('pageerror', (e) => errors.push('single file: ' + e.message)); p.on('request', (r) => { if (!/^(file|data|blob):/.test(r.url())) asked.push(r.url()); });
   await p.goto(pathToFileURL('shots/queue.html').href); await p.waitForFunction(() => window.__stackmarbles?.ready, null, { timeout: 15000 }).catch(() => errors.push('single file: did not start')); await p.waitForTimeout(500); await p.screenshot({ path: 'shots/single-file.png' });
   if (asked.length) errors.push('single file asked the network for ' + asked); }
-await b.close(); srv.close(); console.log(errors.length ? errors : 'all systems ok'); process.exit(errors.length ? 1 : 0);
+await b.close(); srv.close(); console.log(errors.length ? errors : only.length ? only.join(', ') + ' ok' : 'all systems ok'); process.exit(errors.length ? 1 : 0);

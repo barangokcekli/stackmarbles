@@ -21,7 +21,7 @@ You write one JSON file that describes a system. `build.mjs` checks it, plays it
 8. **Look at it** if you have a browser tool: open the page with `?demo=1&t=<seconds>` at a normal moment and during the failure. Check that names are readable and nothing important is hidden.
 9. **Hand it over:** the path of the HTML file, the lesson in one sentence, and what you simplified. For a repository, add the list of files behind each node. Say plainly which numbers you chose for the eye and which come from the code. If you found a bug on the way, report it separately, with file and line.
 
-Write all text in the user's language. Set `"lang"` and `"ui"` when that is not English.
+Write all text in the user's language, and use one language on the page. Set `"lang"` and `"ui"` when that is not English.
 
 ## The JSON file
 
@@ -51,7 +51,7 @@ Every node has `id`, `label` (1 to 3 words) and `shape`. Most can have `parts`, 
 | `tube` | Anything where work waits: queue, connection pool, partition, thread pool | `capacity` (1 to 14), `pace`: seconds between two departures. One link out, no `parts`. Optional `takeover`: `{ "by": "other-node", "after": 7 }` sends its marbles to another machine once its own has been dead that long |
 
 Any machine can also have:
-- `hit`: the share it answers alone, such as `0.75`. The rest goes to the next node. When it is dead, everything goes on. Add `ttl` when saved answers expire: while the source behind it is dead, they run out one by one within that many seconds. The caption `expired` shows when the last one is gone. In normal running nothing expires, and after the outage the cache is full again at once: say so in `note`.
+- `hit`: the share it answers alone, such as `0.75`. The rest goes to the next node. When it is dead, everything goes on. Add `ttl` when saved answers expire: while the source behind it is dead (so `failure.node` must be behind the cache), they run out one by one within that many seconds. The caption `expired` shows when the last one is gone. In normal running nothing expires, and after the outage the cache is full again at once: say so in `note`.
 - `split: true`: deals marbles to its next nodes in turn. With `detect`, it stops sending to a dead node after that many seconds. Without `detect`, it skips a dead node at once. `loop / every` must divide by the number of targets.
 
 ## How the simulation behaves

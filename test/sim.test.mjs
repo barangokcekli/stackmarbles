@@ -42,6 +42,7 @@ assert(broken('queue.json', (s) => { s.links[0][1] = 'nope'; }));
 assert(broken('queue.json', (s) => { s.loop = 28.1; }));
 assert(broken('queue.json', (s) => { s.nodes[1].shape = 'cloud'; }));
 assert(broken('queue.json', (s) => { delete s.nodes[2].pace; }));
+assert(broken('cache.json', (s) => { s.nodes[2].ttl = 8; }), 'ttl on the part that dies');
 assert(broken('balancer.json', (s) => { delete s.nodes[1].split; }));
 assert(broken('queue.json', (s) => { s.links.push(['db', 'api']); }));
 console.log('broken files are refused');
