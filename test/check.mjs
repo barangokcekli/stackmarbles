@@ -10,7 +10,10 @@ const one = async (f) => {
   const name = f.slice(0, -5), s = JSON.parse(await readFile(DIR + f)), F = s.failure, o = s.open[0];
   { const p = await page(name, 960, 540, `&demo=1&t=${(o.from + o.to) / 2 + 0.3}`), c = await cut(p); if (c.length) errors.push(`${name}: label cut at 960: ${c}`); await p.close(); }
   for (const [k, t] of Object.entries({ open: (o.from + o.to) / 2 + 0.3, down: F.to - 0.5 })) { const p = await page(name, 1280, 720, `&demo=1&t=${t}`); await p.waitForTimeout(300); await p.screenshot({ path: `shots/${name}-${k}.png` }); const c = await cut(p); if (c.length) errors.push(`${name}: label cut at 1280: ${c}`); const x = await clash(p); if (x.length) errors.push(`${name}: labels touch at 1280: ${x}`); await p.close(); }
-  const m = await page(name, 390, 844, ''); await m.waitForTimeout(400); await m.screenshot({ path: `shots/${name}-phone.png` }); const c = await cut(m); if (c.length) errors.push(`${name}: label cut at 390: ${c}`); const x = await clash(m); if (x.length) errors.push(`${name}: labels touch at 390: ${x}`); await m.close();
+  const m = await page(name, 390, 844, ''); await m.waitForTimeout(400); await m.screenshot({ path: `shots/${name}-phone.png` }); const c = await cut(m); if (c.length) errors.push(`${name}: label cut at 390: ${c}`); const x = await clash(m); if (x.length) errors.push(`${name}: labels touch at 390: ${x}`);
+  // Other phones have wider letters than this computer.
+  await m.addStyleTag({ content: '* { font-family: Verdana, "DejaVu Sans", sans-serif !important; }' }); await m.evaluate(() => dispatchEvent(new Event('resize'))); await m.waitForTimeout(400); await m.screenshot({ path: `shots/${name}-phone-wide.png` });
+  { const c = await cut(m), x = await clash(m); if (c.length || x.length) errors.push(`${name}: wide letters at 390: cut ${c}, touch ${x}`); } await m.close();
   const p = await page(name, 1280, 720, ''), say = () => p.locator('#say').textContent(), bad = s.say.full || s.say.detected;
   await p.click('#kill'); await p.waitForFunction((x) => document.getElementById('say').textContent === x, bad, { timeout: 30000 }).catch(() => errors.push(`${name}: never reached: ${bad}`));
   await p.click('#kill'); await p.waitForTimeout(200); if (await say() !== s.say.recovering) errors.push(`${name}: not recovering: ${await say()}`);

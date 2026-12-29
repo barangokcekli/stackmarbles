@@ -63,7 +63,8 @@ export function start(sys) {
     const beside = plan.rows > 1 && !n.next.length;            // rows of machines carry their name on the free side
     // A tube in a back row carries its name above, clear of the row in front.
     const above = n.shape === 'tube' && all.some((o) => o.z > n.z + 1);
-    names[n.id] = tag(n.label, () => above ? V(n.x, 2.25, n.z) : beside ? V(n.x + n.w + 0.25, 0.35, n.z + 0.5) : V(n.x, 0, n.z + (n.shape === 'tube' ? 0.8 : 1.5)), null, beside);
+    // The camera measures the name before the first frame, so a tube starts with its longest text.
+    names[n.id] = tag(n.shape === 'tube' ? `${n.label}: ${n.capacity} ${ui.of} ${n.capacity}` : n.label, () => above ? V(n.x, 2.25, n.z) : beside ? V(n.x + n.w + 0.25, 0.35, n.z + 0.5) : V(n.x, 0, n.z + (n.shape === 'tube' ? 0.8 : 1.5)), null, beside);
     names[n.id].front = !beside && !above;
     n.parts?.forEach((text, i) => tag(text, () => machines[n.id].partAt(i).add(machines[n.id].group.position), n.id, machines[n.id].side).dy = machines[n.id].list ? (i - (n.parts.length - 1) / 2) * 15 : 0);
   }
