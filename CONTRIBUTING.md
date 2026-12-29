@@ -15,7 +15,7 @@ For a new machine shape or a change in the simulation, please open an issue firs
 You need Node.js 18 or newer. The browser check also needs Google Chrome.
 
 ```bash
-npm install
+npm ci
 npm start          # http://127.0.0.1:5173/?system=kafka
 ```
 

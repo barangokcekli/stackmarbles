@@ -13,10 +13,13 @@
     "check": "node test/check.mjs"
   },
   "dependencies": {
-    "three": "^0.187.0"
+    "three": "0.187.0"
   },
   "devDependencies": {
-    "esbuild": "^0.20.2",
-    "playwright-core": "^1.65.2"
+    "esbuild": "0.20.2",
+    "playwright-core": "1.66.1"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }

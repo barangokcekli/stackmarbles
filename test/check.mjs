@@ -1,7 +1,7 @@
 // Opens every system in Chrome: story frames, kill and restore, opening machines, phone width.
 import { chromium } from 'playwright-core'; import { mkdir, readdir, readFile } from 'node:fs/promises'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url'; import { serve } from './serve.mjs';
 const DIR = 'skills/stackmarbles/examples/';
-const srv = await serve(), b = await chromium.launch({ channel: 'chrome' }), errors = []; await mkdir('shots', { recursive: true });
+const srv = await serve(), b = await chromium.launch({ channel: 'chrome', args: process.env.CI ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [] }), errors = []; await mkdir('shots', { recursive: true });
 const page = async (name, w, h, query) => { const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('pageerror', (e) => errors.push(`${name}: ${e.message}`)); p.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('404')) errors.push(`${name}: ${m.text()}`); }); await p.goto(`${srv.url}?system=${name}${query}`); await p.waitForFunction(() => window.__stackmarbles?.ready, null, { timeout: 15000 }); return p; };
 // Two readable labels must not touch.
 const clash = (p) => p.locator('.tag').evaluateAll((l) => { const v = l.filter((e) => +e.style.opacity > 0.9).map((e) => [e.textContent, e.getBoundingClientRect()]), o = []; v.forEach(([a, r], i) => v.slice(i + 1).forEach(([b, s]) => { if (r.left < s.right && s.left < r.right && r.top < s.bottom - 3 && s.top < r.bottom - 3) o.push(a + ' / ' + b); })); return o; });
@@ -18,7 +18,8 @@ const one = async (f) => {
   await p.close();
 };
 const files = (await readdir(DIR)).filter((x) => x.endsWith('.json'));
-await Promise.all(files.map(one));
+// Without a graphics card every page needs the whole processor, so run them one by one.
+if (process.env.CI) for (const f of files) await one(f); else await Promise.all(files.map(one));
 // Frame rate is measured one system at a time, with nothing else open.
 for (const f of files) { const p = await page(f.slice(0, -5), 1280, 720, ''); await p.waitForTimeout(2300); console.log(f, 'fps', await p.evaluate(() => window.__stackmarbles.fps)); await p.close(); }
 // The built page must open by double click, without a network.
