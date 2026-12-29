@@ -1,0 +1,8 @@
+{
+  "name": "stackmarbles",
+  "version": "0.1.0",
+  "description": "Ask how a system works and get a 3D marble machine. Kill a part and watch what breaks.",
+  "author": { "name": "Baran Gokcekli" },
+  "repository": "https://github.com/barangokcekli/stackmarbles",
+  "license": "MIT"
+}

@@ -50,7 +50,7 @@ function box() {
   port(shell, p.yellow, -1); port(shell, p.yellow, 1);
   for (let i = 0; i < 4; i++) add(shell, new RoundedBoxGeometry(1, 0.07, 0.05, 2, 0.02), ink, 0, 1.75 - i * 0.17, 1, false);
   [p.coral, p.ivory, p.mint].forEach((m, i) => { const x = (i - 1) * 0.62; add(group, new THREE.TorusGeometry(0.42, 0.09, 16, 40), m, x, Y, 0).rotation.y = Math.PI / 2; add(group, new THREE.CylinderGeometry(0.05, 0.05, 0.45, 10), steel, x, 0.88, 0); });
-  return { group, tint: p.tint, open: (o) => { shell.position.y = o * 1.75; }, partAt: () => V(0, 0.36, 1.02), list: true, height: 2.5 };
+  return { group, tint: p.tint, open: (o) => { shell.position.y = o * 1.35; }, partAt: () => V(0, 0.36, 1.02), list: true, height: 2.5, opened: 3.9 };
 }
 
 // Rack: a cabinet whose blades slide out to the front.
@@ -81,7 +81,7 @@ function tray(n) {
   lid.position.set(0, 1.8, -0.98); group.add(lid);
   add(lid, new RoundedBoxGeometry(2, 0.42, 2, 5, 0.12), p.ivory, 0, 0.21, 0.98);
   add(lid, new RoundedBoxGeometry(0.7, 0.1, 0.1, 3, 0.03), p.lamp, 0, 0.2, 1.98, false);
-  return { group, tint: p.tint, open: (o) => { lid.rotation.x = -o * 1.75; cells.forEach((c, i) => { c.position.y = 1.9 + o * 0.12 * (1 + (i * 5) % 3); }); }, partAt: (i) => V(1.2, 2.35 - i * 0.3, -0.3), side: true, height: 2.2 };
+  return { group, tint: p.tint, open: (o) => { lid.rotation.x = -o * 1.75; cells.forEach((c, i) => { c.position.y = 1.9 + o * 0.12 * (1 + (i * 5) % 3); }); }, partAt: (i) => V(1.2, 2.35 - i * 0.3, -0.3), side: true, height: 2.2, opened: 3.8 };
 }
 
 // Stack: platters that come apart. The mouth on top takes the marbles.

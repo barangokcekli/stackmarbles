@@ -3,13 +3,16 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mode, run } from './runtime.js';
 import { validate, layout } from './system.js';
-import { createSim, demoOutages, smooth } from './sim.js';
+import { caption, createSim, demoOutages, smooth } from './sim.js';
 import { build, add, rod, mat, shared, V, Y, LANE_Y, LANE_Z } from './shapes.js';
 
 const $ = (id) => document.getElementById(id), setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 export function start(sys) {
   const problems = validate(sys);
   if (problems.length) { $('title').textContent = 'This system file has a problem'; $('say').textContent = problems.join('. '); $('kill').hidden = true; return; }
+  const ui = { hint: 'Click a machine to open it.', of: 'of', note: 'What is simplified', ...sys.ui };
+  if (sys.lang) document.documentElement.lang = sys.lang;
+  if (sys.note) { $('note').hidden = false; $('note').firstElementChild.textContent = ui.note; $('note').lastElementChild.textContent = sys.note; }
   document.title = $('title').textContent = sys.title;
   const story = mode.demo, LOOP = sys.loop, F = sys.failure, plan = layout(sys), { nodes } = plan, all = Object.values(nodes);
   const outages = story ? demoOutages(sys) : { [F.node]: [] }, cuts = outages[F.node], sim = createSim(sys, plan, outages);
@@ -37,6 +40,8 @@ export function start(sys) {
     if (b.shape === 'tube' && (!replyTo || replyTo.some((k) => nodes[k].trail.includes(ib) && k !== ib))) for (const z of [LANE_Z - 0.13, LANE_Z + 0.13]) rod(scene, V(b.x - b.w, LANE_Y - 0.17, b.z + z), V(b.x + b.w, LANE_Y - 0.17, b.z + z), 0.035, shared.steel);
   }
 
+  for (const n of all) if (n.takeover) { const b = nodes[n.takeover.by]; for (const z of [-0.13, 0.13]) rod(scene, V(n.x + n.w, Y - 0.17, n.z + z), V(b.x - b.w, Y - 0.17, b.z + z), 0.035, shared.steel); }
+
   const MAX = 160, marbles = new THREE.InstancedMesh(new THREE.SphereGeometry(0.19, 28, 20), mat(0xffffff, 0.18), MAX);
   marbles.castShadow = true; marbles.frustumCulled = false; scene.add(marbles);
   const C = { go: new THREE.Color(0xffb800), ok: new THREE.Color(0xfff8e8), no: new THREE.Color(0xe02a1c) }, m4 = new THREE.Matrix4(); let used = 0;
@@ -56,14 +61,16 @@ export function start(sys) {
   const names = {};
   for (const n of all) {
     const beside = plan.rows > 1 && !n.next.length;            // rows of machines carry their name on the free side
-    names[n.id] = tag(n.label, () => beside ? V(n.x + n.w + 0.25, 0.35, n.z + 0.5) : V(n.x, 0, n.z + (n.shape === 'tube' ? 0.8 : 1.5)), null, beside);
-    names[n.id].front = !beside;
+    // A tube in a back row carries its name above, clear of the row in front.
+    const above = n.shape === 'tube' && all.some((o) => o.z > n.z + 1);
+    names[n.id] = tag(n.label, () => above ? V(n.x, 2.25, n.z) : beside ? V(n.x + n.w + 0.25, 0.35, n.z + 0.5) : V(n.x, 0, n.z + (n.shape === 'tube' ? 0.8 : 1.5)), null, beside);
+    names[n.id].front = !beside && !above;
     n.parts?.forEach((text, i) => tag(text, () => machines[n.id].partAt(i).add(machines[n.id].group.position), n.id, machines[n.id].side).dy = machines[n.id].list ? (i - (n.parts.length - 1) / 2) * 15 : 0);
   }
 
   // The camera backs off until every machine and label fits, at any window shape.
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 300), target = V(0, 1.4, 0), corners = [];
-  for (const n of all) for (const x of [-n.w - 0.1, n.w + 0.1]) for (const z of [-1.1, 1.7]) for (const y of [0, n.parts ? 3.1 : machines[n.id].height]) corners.push(V(n.x + x, y, n.z + z));
+  for (const n of all) for (const x of [-n.w - 0.1, n.w + 0.1]) for (const z of [-1.1, 1.7]) for (const y of [0, n.parts ? machines[n.id].opened ?? 3.1 : machines[n.id].height]) corners.push(V(n.x + x, y, n.z + z));
   const p = new THREE.Vector3();
   const place = (az, el, d) => { camera.near = d * 0.2; camera.far = d + 150; camera.updateProjectionMatrix(); scene.fog.near = d + 8; scene.fog.far = d + 45; camera.position.set(target.x + Math.sin(az) * Math.cos(el) * d, target.y + Math.sin(el) * d, target.z + Math.cos(az) * Math.cos(el) * d); camera.lookAt(target); camera.updateMatrixWorld(); };
   const view = { az: 0.1, el: 0.34, d: 20 };
@@ -79,7 +86,7 @@ export function start(sys) {
       for (const [g, px] of wide) { p.copy(g.pos()).project(camera); const w = px * 2 / innerWidth; grow(p.x + align(g) * w, p.y - 0.03); grow(p.x + (1 + align(g)) * w, p.y); }
       return b;
     };
-    const top = 1 - 2 * ($('top').getBoundingClientRect().top + $('title').offsetHeight + 40) / innerHeight, floorY = story ? -0.92 : -0.74;
+    const top = 1 - 2 * ($('top').getBoundingClientRect().top + $('title').offsetHeight + 66) / innerHeight, floorY = story ? -0.92 : -0.74;
     const right = V(0, 0, 0), upward = V(0, 0, 0);
     // Aim at the middle of the free area under the title, then test the distance.
     const fits = (d) => {
@@ -94,7 +101,7 @@ export function start(sys) {
   let controls = null;
   if (!story && mode.t === null) { controls = new OrbitControls(camera, renderer.domElement); controls.target.copy(target); Object.assign(controls, { enableDamping: true, enablePan: false, minDistance: 8, maxDistance: 150, maxPolarAngle: 1.45 }); }
 
-  const up = LOOP - (F.to - F.from), tubes = all.filter((n) => n.shape === 'tube'), detect = Math.max(0, ...all.map((n) => n.detect ?? 0));
+  const up = LOOP - (F.to - F.from), tubes = all.filter((n) => n.shape === 'tube');
   let now = LOOP;                                              // the system is already busy at T = 0
   function update(T) {
     const t = now = T + LOOP, u = t % LOOP, list = sim.at(t);
@@ -113,6 +120,7 @@ export function start(sys) {
         if (t < l.t0 || t >= l.t1) continue;
         const v = (t - l.t0) / (l.t1 - l.t0);
         if (l.kind === 'hold') { put(sim.slot(l.id, l.h, t), Y, nodes[l.id].z, C.go); continue; }
+        if (l.kind === 'lost') { const n = nodes[l.id]; put(n.x - n.w - 0.12, Math.max(0.19, Y - 5 * v * v), n.z + 0.5 * v, C.no, 1 - smooth(v, 0.75, 1)); continue; }
         if (l.kind === 'in') { const n = nodes[l.id]; put(n.x - n.w + v * n.w * (l.half ? 1 : 2), Y, n.z, C.go, l.half ? 1 - smooth(v, 0.8, 1) : 1); continue; }
         const a = nodes[l.a], b = nodes[l.b], born = l.a === plan.root ? smooth(v, 0, 0.15) : 1;
         if (b.shape === 'stack') { const x0 = a.x + a.w - (a.shape === 'tube' ? 0.28 : 0); put(mix(x0, b.x, v), Y + (machines[l.b].mouth() - Y) * v + 3 * v * (1 - v), mix(a.z, b.z, v), C.go, born * (1 - smooth(v, 0.9, 1))); }
@@ -128,11 +136,10 @@ export function start(sys) {
     marbles.count = used; marbles.instanceMatrix.needsUpdate = true; if (marbles.instanceColor) marbles.instanceColor.needsUpdate = true;
     machines[plan.root].show(last ? last.ok : true);
 
-    let full = false, waiting = 0;
-    for (const n of tubes) { const w = sim.waiting(n.id, t); waiting = Math.max(waiting, w); full ||= w >= n.capacity; machines[n.id].full(w >= n.capacity); setText(names[n.id].el, `${n.label} ${w} of ${n.capacity}`); }
-    const since = sim.downSince(F.node, t), ended = Math.max(-Infinity, ...cuts.filter(([, b]) => b <= t).map(([, b]) => b)), S = sys.say;
-    setText($('say'), since !== null ? (full && S.full) || (t - since >= detect && S.detected) || S.down : t - ended < 3 || (t - ended < LOOP && waiting > 2) ? S.recovering : S.normal + (story ? '' : ' Click a machine to open it.'));
-    setText($('kill'), since !== null ? F.restore : F.kill);
+    for (const n of tubes) { const w = sim.waiting(n.id, t); machines[n.id].full(w >= n.capacity); setText(names[n.id].el, `${n.label}: ${w} ${ui.of} ${n.capacity}`); }
+    const line = caption(sys, sim, cuts, t);
+    setText($('say'), sys.say[line] + (line === 'normal' && !story ? ' ' + ui.hint : ''));
+    setText($('kill'), sim.isDown(F.node, t) ? F.restore : F.kill);
   }
   function after() {
     for (const g of tags) {

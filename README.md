@@ -4,36 +4,57 @@ See how a software system works in 3D, then kill a part and watch what breaks. E
 
 ![Orders roll from a phone through an API and a queue into a database. The database dies, the queue fills up, and the API turns new orders away.](docs/queue.gif)
 
-## Run it
+## Use it with Claude or Codex
 
-You need [Node.js](https://nodejs.org) 18 or newer.
+Ask a question, or point at a repository:
+
+> How does Kafka work? Show me what happens when a consumer dies.
+
+> Show me how this repo works, and what breaks when Redis goes down.
+
+You get one HTML file. It opens with a double click, works offline, and you can send it to anyone.
+
+**Claude Code** (2.1.275 or later):
+
+```
+/plugin install stackmarbles --marketplace barangokcekli/stackmarbles
+```
+
+**Codex, and other agents that read skills:** copy the skill folder.
 
 ```bash
 git clone https://github.com/barangokcekli/stackmarbles.git
-cd stackmarbles
-npm install
-npm start
+mkdir -p ~/.agents/skills
+cp -R stackmarbles/skills/stackmarbles ~/.agents/skills/
 ```
 
-Open http://127.0.0.1:5173. Press the yellow button to kill a part. Click a machine to open it. Drag to look around.
+The only requirement is [Node.js](https://nodejs.org) 18 or newer. There is nothing to install with npm.
 
-## Three systems to break
+## Four systems to break
 
 | | |
 |---|---|
-| **The database dies.** Orders wait in the queue, and customers notice nothing until the queue is full. | `?system=queue` |
-| **The cache dies.** The database is healthy, but it is too slow to answer every page view. | `?system=cache` |
-| **A server dies.** One request in three fails until the health check notices. | `?system=balancer` |
+| **The database dies.** Orders wait in the queue, and customers notice nothing until the queue is full. | `queue.json` |
+| **The cache dies.** The database is healthy, but it is too slow to answer every page view. | `cache.json` |
+| **A server dies.** One request in three fails until the health check notices. | `balancer.json` |
+| **A Kafka consumer dies.** Its partition fills up until the other consumer takes over. | `kafka.json` |
+
+Build one and open the HTML file:
+
+```bash
+cd stackmarbles/skills/stackmarbles
+node build.mjs examples/kafka.json kafka.html
+```
+
+Press the yellow button to kill a part. Click a machine to open it. Drag to look around. Add `?demo=1` to the address to play the whole story without touching anything.
 
 ![The cache is dead, the connection pool is full, and the reader sees an error](docs/cache.png)
 
-![Server B is dead, and the load balancer sends its work to servers A and C](docs/balancer.png)
+![Consumer B is dead, and its events wait in partition 1](docs/kafka.png)
 
-Add `&demo=1` to play the whole story without touching anything.
+## Write a system by hand
 
-## Build your own
-
-A system is one JSON file. Save this as `systems/mine.json` and open `?system=mine`:
+A system is one JSON file:
 
 ```json
 {
@@ -57,23 +78,14 @@ A system is one JSON file. Save this as `systems/mine.json` and open `?system=mi
     "down": "The printer is jammed. Jobs wait in the queue.",
     "full": "The queue is full. New jobs are refused.",
     "recovering": "The jam is gone. The queue drains."
-  }
+  },
+  "note": "Real printers jam more often than this one."
 }
 ```
 
-If something in the file is wrong, the page tells you what.
+Build it with `node build.mjs mine.json`. If something is wrong, the command tells you what. If the file is right, it plays the story once and reports what the viewer will see: how many answers fail, when a queue is full, and how the load moves.
 
-| Field | Meaning |
-|---|---|
-| `every` | Seconds between two marbles |
-| `loop` | Length of the demo story in seconds, a multiple of `every` |
-| `replyAt` | The node that answers the user early, before the work is done. Leave it out if the user waits for the end. |
-| `shape` | `phone`, `box`, `rack`, `tray`, `stack` or `tube` |
-| `parts` | Up to three names that show when the machine opens |
-| `capacity`, `pace` | For a `tube`: how many marbles fit, and the seconds between two departures |
-| `hit` | For a cache: the share of requests it answers by itself, such as `0.75` |
-| `split`, `detect` | For a load balancer: deal marbles to several nodes, and the seconds until it notices a dead one |
-| `failure` | The part that dies, when it dies in the demo story, and the button texts |
+Every field is described in [SKILL.md](skills/stackmarbles/SKILL.md#the-json-file).
 
 ## What is real and what is not
 
@@ -82,15 +94,17 @@ The queue lengths, refused requests and recovery come from a small simulation, n
 ## Limits today
 
 - One part can die per system.
-- Links form a line or a tree. Loops and joins are not supported.
+- Links form a line or a tree. Loops, joins and retries are not supported.
+- A dead part refuses at once. Slow and hanging parts are not supported.
 
-Next: a skill for Claude and Codex that writes the JSON file from a question or a repository.
-
-## Tests
+## Work on the engine
 
 ```bash
-npm test         # the simulation
-npm run check    # every system in a real browser, needs Google Chrome
+npm install
+npm start          # http://127.0.0.1:5173/?system=kafka, reads the engine files directly
+npm run template   # rebuilds the page template after an engine change
+npm test           # the simulation and the single-file build
+npm run check      # every example in a real browser, needs Google Chrome
 ```
 
 ## License

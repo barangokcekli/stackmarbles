@@ -14,6 +14,15 @@ export function createSim(sys, plan, outages) {
   const hits = (i, h) => Math.floor((i + 1) * h + 1e-9) > Math.floor(i * h + 1e-9);
   const downSince = (id, t) => { for (const [a, b] of outages[id] || []) if (t >= a && t < b) return a; return null; };
   const nextUp = (id, t) => { for (const [a, b] of outages[id] || []) if (t >= a && t < b) t = b; return t; };
+  // Where and when a tube may let its next marble go. Another machine can take over a dead one.
+  const exit = (n, t) => {
+    const to = n.next[0], since = downSince(to, t); if (since === null) return { to, dep: t };
+    const back = nextUp(to, t), steal = n.takeover ? Math.max(t, since + n.takeover.after) : Infinity;
+    return steal < back ? { to: n.takeover.by, dep: steal } : { to, dep: back };
+  };
+  // While the source behind a cache is dead, saved answers run out one by one within "ttl" seconds.
+  const sourceDown = (id, t) => { for (const k of nodes[id].next) { const d = downSince(k, t) ?? sourceDown(k, t); if (d !== null) return d; } return null; };
+  const fresh = (n, i, t) => { if (!n.ttl) return true; const d = sourceDown(n.id, t); return d === null || t - d < n.ttl * ((i * 0.618034) % 1); };
   let list, events, held, lastDep;
   const reset = () => { list = []; events = []; held = {}; lastDep = {}; };
   reset();
@@ -30,14 +39,16 @@ export function createSim(sys, plan, outages) {
     }
     r.back = { t0: t, t1: t + len / BACK, len, pts, ok }; r.end = Math.max(r.end, r.back.t1);
   };
+  // Once the user has an answer, a refusal cannot reach them any more: the marble is lost.
+  const fail = (r, id, t) => { if (!r.told) return reply(r, id, t, false); r.legs.push({ kind: 'lost', id, t0: t, t1: t + 0.8 }); r.end = Math.max(r.end, t + 0.8); r.lost = { id, t }; };
   function arrive({ t, r, id, from }) {
     const n = nodes[id], legs = r.legs, last = from && nodes[from].shape === 'tube';
     r.end = Math.max(r.end, t);
     if (n.shape === 'tube') {
       const q = held[id] ||= []; let waiting = 0;
       for (let k = q.length - 1; k >= 0 && q[k].dep > t; k--) waiting++;
-      if (waiting >= n.capacity) return reply(r, id, t, false);
-      const to = n.next[0], dep = nextUp(to, Math.max(t + 2 * n.w / ENTER, (lastDep[id] ?? -Infinity) + n.pace));
+      if (waiting >= n.capacity) return fail(r, id, t);
+      const { to, dep } = exit(n, Math.max(t + 2 * n.w / ENTER, (lastDep[id] ?? -Infinity) + n.pace));
       lastDep[id] = dep; const h = { arr: t, dep, k: q.length }; q.push(h);
       legs.push({ kind: 'hold', id, t0: t, t1: dep, h }); r.end = Math.max(r.end, dep);
       if (sys.replyAt === id) { reply(r, id, t, true); r.told = true; }
@@ -45,8 +56,9 @@ export function createSim(sys, plan, outages) {
       return;
     }
     const since = last || n.hit ? null : downSince(id, t);
-    if (since !== null) return r.told ? undefined : reply(r, id, t, false);
-    const done = t + inside(n), hit = n.hit && downSince(id, t) === null && hits(r.i % per, n.hit);
+    if (since !== null) return fail(r, id, t);
+    const done = t + inside(n), hit = n.hit && downSince(id, t) === null && hits(r.i % per, n.hit) && fresh(n, r.i % per, t);
+    if (n.hit) r.hit = { id, t, hit };
     const ends = hit || !n.next.length;
     if (!(n.shape === 'stack')) legs.push({ kind: 'in', id, t0: t, t1: done, half: ends });
     r.end = Math.max(r.end, done);
@@ -85,3 +97,18 @@ export function createSim(sys, plan, outages) {
   };
 }
 export const demoOutages = (sys, loops = 60) => ({ [sys.failure.node]: Array.from({ length: loops }, (_, k) => [k * sys.loop + sys.failure.from, k * sys.loop + sys.failure.to]) });
+
+// Which caption shows at time t. The page and the report both ask here.
+export function caption(sys, sim, cuts, t) {
+  const S = sys.say, tubes = sys.nodes.filter((n) => n.shape === 'tube'), most = (f) => Math.max(0, ...sys.nodes.map((n) => f(n) ?? 0));
+  const since = sim.downSince(sys.failure.node, t);
+  // A look back over the last second keeps the caption from flickering while marbles come and go.
+  const lately = (f) => [0, 0.25, 0.5, 0.75, 1].some((d) => tubes.some((n) => f(sim.waiting(n.id, t - d), n)));
+  if (since !== null) {
+    if (S.detected && t - since >= most((n) => n.detect ?? n.takeover?.after)) return 'detected';
+    if (S.expired && t - since >= most((n) => n.ttl)) return 'expired';
+    return S.full && lately((w, n) => w >= n.capacity) ? 'full' : 'down';
+  }
+  const ended = Math.max(-Infinity, ...cuts.filter(([, b]) => b <= t).map(([, b]) => b));
+  return t - ended < 3 || (t - ended < sys.loop && lately((w) => w > 2)) ? 'recovering' : 'normal';
+}

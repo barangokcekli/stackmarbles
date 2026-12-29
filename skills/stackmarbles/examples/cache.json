@@ -1,6 +1,5 @@
 {
   "title": "What happens when the cache dies?",
-  "unit": "page view",
   "every": 0.7,
   "loop": 42,
   "nodes": [
@@ -21,5 +20,6 @@
     "down": "The cache is down. Every page view now goes to the database.",
     "full": "The database is healthy but too slow for all of it. Readers see errors.",
     "recovering": "The cache is back. The database catches up."
-  }
+  },
+  "note": "In most systems the app asks the cache first and then the database itself. Here the marble rolls through both. After an outage a real cache also starts empty and needs time to fill. The timing is chosen for the eye."
 }

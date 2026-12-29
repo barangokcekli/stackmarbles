@@ -24,6 +24,8 @@ export function validate(s) {
     }
     if (n.hit !== undefined) need(n.hit > 0 && n.hit < 1 && out(n.id).length === 1, `${n.id}: "hit" must be between 0 and 1, with one link out for the misses`);
   }
+  for (const n of s.nodes) if (n.takeover) need(n.shape === 'tube' && n.takeover.after > 0 && ['box', 'rack', 'tray', 'stack'].includes(node(n.takeover.by)?.shape) && !out(n.id).some(([, b]) => b === n.takeover.by), `${n.id}: "takeover" belongs on a tube and needs "by" (another machine) and "after" (seconds)`);
+  for (const n of s.nodes) if (n.ttl !== undefined) need(n.ttl > 0 && n.hit !== undefined, `${n.id}: "ttl" must be seconds above 0, on a node with "hit"`);
   for (const [a, b] of s.links) need(node(a) && node(b), `link ${a} -> ${b} names a node that does not exist`);
   const starts = s.nodes.filter((n) => !into(n.id).length);
   need(starts.length === 1 && starts[0].shape === 'phone', 'exactly one node, a phone, must have no link into it');

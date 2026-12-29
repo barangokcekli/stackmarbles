@@ -1,7 +1,7 @@
 // Records one full story as a looping GIF: node test/record.mjs [system] [speed]. Needs ffmpeg.
 import { chromium } from 'playwright-core'; import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'; import { tmpdir } from 'node:os'; import { join } from 'node:path'; import { execFileSync } from 'node:child_process'; import { serve } from './serve.mjs';
 const name = process.argv[2] || 'queue', speed = +process.argv[3] || 2, FPS = 15, PAGES = 3;
-const { loop } = JSON.parse(await readFile(`systems/${name}.json`)), count = Math.round(loop / speed * FPS), dir = await mkdtemp(join(tmpdir(), 'marbles-'));
+const { loop } = JSON.parse(await readFile(`skills/stackmarbles/examples/${name}.json`)), count = Math.round(loop / speed * FPS), dir = await mkdtemp(join(tmpdir(), 'marbles-'));
 const srv = await serve(), b = await chromium.launch({ channel: 'chrome' });
 await Promise.all(Array.from({ length: PAGES }, async (_, w) => {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); await p.goto(`${srv.url}?system=${name}&demo=1`); await p.waitForFunction(() => window.__stackmarbles?.ready);

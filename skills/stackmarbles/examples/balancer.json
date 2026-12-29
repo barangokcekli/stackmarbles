@@ -1,6 +1,5 @@
 {
   "title": "What happens when a server dies?",
-  "unit": "request",
   "every": 0.5,
   "loop": 27,
   "nodes": [
@@ -21,5 +20,6 @@
     "down": "Server B is down, but the health check has not noticed. One request in three fails.",
     "detected": "The health check noticed. Servers A and C take all the work.",
     "recovering": "Server B is back and takes its share again."
-  }
+  },
+  "note": "Real health checks run on a fixed interval and need several failed tries. Many load balancers also retry a failed request on another server. The timing is chosen for the eye."
 }

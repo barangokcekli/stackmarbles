@@ -1,6 +1,5 @@
 {
   "title": "What happens when the database dies?",
-  "unit": "order",
   "every": 0.7,
   "loop": 28,
   "replyAt": "queue",
@@ -21,5 +20,6 @@
     "down": "The database is down. Orders wait in the queue, and customers notice nothing.",
     "full": "The queue is full. The API turns new orders away.",
     "recovering": "The database is back. The queue drains, and no waiting order is lost."
-  }
+  },
+  "note": "Real queues hold far more than ten orders, and a real API often retries. The timing is chosen so that you can follow it. An order counts as safe when it is in the queue."
 }

@@ -5,7 +5,17 @@
   "license": "MIT",
   "type": "module",
   "description": "See how a software system works, and what happens when a part of it dies.",
-  "scripts": { "start": "node test/serve.mjs", "test": "node test/sim.test.mjs", "check": "node test/check.mjs" },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "playwright-core": "^1.65.2" }
+  "scripts": {
+    "start": "node test/serve.mjs",
+    "template": "node test/template.mjs",
+    "test": "node test/sim.test.mjs && node test/build.test.mjs",
+    "check": "node test/check.mjs"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.20.2",
+    "playwright-core": "^1.65.2"
+  }
 }

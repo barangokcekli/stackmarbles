@@ -1,0 +1,27 @@
+{
+  "title": "What happens when a Kafka consumer dies?",
+  "every": 0.6,
+  "loop": 36,
+  "replyAt": "broker",
+  "nodes": [
+    { "id": "producer", "shape": "phone", "label": "Producer", "ok": "Event stored", "fail": "Not stored" },
+    { "id": "broker", "shape": "box", "label": "Broker", "split": true, "parts": ["Pick partition", "Append to log", "Acknowledge"] },
+    { "id": "p0", "shape": "tube", "label": "Partition 0", "capacity": 10, "pace": 0.4, "takeover": { "by": "b", "after": 7 } },
+    { "id": "p1", "shape": "tube", "label": "Partition 1", "capacity": 10, "pace": 0.4, "takeover": { "by": "a", "after": 7 } },
+    { "id": "a", "shape": "rack", "label": "Consumer A", "parts": ["Fetch", "Process", "Commit offset"] },
+    { "id": "b", "shape": "rack", "label": "Consumer B", "parts": ["Fetch", "Process", "Commit offset"] }
+  ],
+  "links": [["producer", "broker"], ["broker", "p0"], ["broker", "p1"], ["p0", "a"], ["p1", "b"]],
+  "failure": {
+    "node": "b", "from": 9, "to": 22,
+    "kill": "Kill consumer B", "restore": "Bring consumer B back"
+  },
+  "open": [{ "node": "broker", "from": 3, "to": 7 }, { "node": "a", "from": 29, "to": 33.5 }],
+  "say": {
+    "normal": "Each marble is one event. Each partition has one consumer in the group.",
+    "down": "Consumer B is dead. Its events wait in partition 1, and the producer notices nothing.",
+    "detected": "The group noticed. Consumer A now reads both partitions.",
+    "recovering": "Consumer B is back and takes partition 1 again."
+  },
+  "note": "By default a group waits 45 seconds before it gives up on a consumer. Here it takes 7. The tubes show only events that nobody has read yet: Kafka keeps the read ones too, until the retention time ends. After a takeover, some events can be processed twice."
+}

@@ -1,0 +1,7 @@
+{
+  "name": "stackmarbles",
+  "owner": { "name": "Baran Gokcekli" },
+  "plugins": [
+    { "name": "stackmarbles", "source": "./", "description": "Ask how a system works and get a 3D marble machine. Kill a part and watch what breaks." }
+  ]
+}
