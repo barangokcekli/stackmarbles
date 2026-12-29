@@ -1,0 +1,11 @@
+{
+  "name": "stackmarbles",
+  "version": "0.0.1",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "See how a software system works, and what happens when a part of it dies.",
+  "scripts": { "test": "node test/sim.test.mjs", "check": "node test/check.mjs" },
+  "dependencies": { "three": "^0.187.0" },
+  "devDependencies": { "playwright-core": "^1.65.2" }
+}

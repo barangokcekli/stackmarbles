@@ -1,0 +1,5 @@
+// Small static server for local use: node test/serve.mjs [port]
+import http from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, resolve, sep } from 'node:path'; import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, ''), types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' };
+export const serve = (port = 0) => new Promise((ok) => { const s = http.createServer(async (q, a) => { try { const p = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = resolve(root, '.' + (p === '/' ? '/index.html' : p)); if (!f.startsWith(root + sep) || p.includes('/.')) throw 0; const d = await readFile(f); a.setHeader('content-type', types[extname(f)] || 'application/octet-stream'); a.setHeader('cache-control', 'no-store'); a.end(d); } catch { a.statusCode = 404; a.end(); } }); s.listen(port, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() })); });
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log((await serve(+process.argv[2] || 5173)).url);

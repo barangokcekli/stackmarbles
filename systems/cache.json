@@ -1,0 +1,25 @@
+{
+  "title": "What happens when the cache dies?",
+  "unit": "page view",
+  "every": 0.7,
+  "loop": 42,
+  "nodes": [
+    { "id": "reader", "shape": "phone", "label": "Reader", "ok": "Page loaded", "fail": "Page timed out" },
+    { "id": "app", "shape": "box", "label": "Web app", "parts": ["Session", "Templates", "Router"] },
+    { "id": "cache", "shape": "tray", "label": "Cache", "hit": 0.75, "parts": ["Hot pages"] },
+    { "id": "pool", "shape": "tube", "label": "Connections", "capacity": 6, "pace": 1.3 },
+    { "id": "db", "shape": "stack", "label": "Database", "parts": ["Write-ahead log", "Tables", "Indexes"] }
+  ],
+  "links": [["reader", "app"], ["app", "cache"], ["cache", "pool"], ["pool", "db"]],
+  "failure": {
+    "node": "cache", "from": 9, "to": 25,
+    "kill": "Kill the cache", "restore": "Bring the cache back"
+  },
+  "open": [{ "node": "cache", "from": 3, "to": 7 }, { "node": "db", "from": 35, "to": 39.5 }],
+  "say": {
+    "normal": "The cache answers three of every four page views. The database sees only the rest.",
+    "down": "The cache is down. Every page view now goes to the database.",
+    "full": "The database is healthy but too slow for all of it. Readers see errors.",
+    "recovering": "The cache is back. The database catches up."
+  }
+}

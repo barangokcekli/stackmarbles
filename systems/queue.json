@@ -1,0 +1,25 @@
+{
+  "title": "What happens when the database dies?",
+  "unit": "order",
+  "every": 0.7,
+  "loop": 28,
+  "replyAt": "queue",
+  "nodes": [
+    { "id": "customer", "shape": "phone", "label": "Customer", "ok": "Order placed", "fail": "Try again later" },
+    { "id": "api", "shape": "box", "label": "API", "parts": ["Auth", "Rate limit", "Router"] },
+    { "id": "queue", "shape": "tube", "label": "Queue", "capacity": 10, "pace": 0.3 },
+    { "id": "db", "shape": "stack", "label": "Database", "parts": ["Write-ahead log", "Tables", "Cache"] }
+  ],
+  "links": [["customer", "api"], ["api", "queue"], ["queue", "db"]],
+  "failure": {
+    "node": "db", "from": 9, "to": 20,
+    "kill": "Kill the database", "restore": "Bring the database back"
+  },
+  "open": [{ "node": "db", "from": 3, "to": 7 }, { "node": "api", "from": 22.5, "to": 26.5 }],
+  "say": {
+    "normal": "Each marble is one order.",
+    "down": "The database is down. Orders wait in the queue, and customers notice nothing.",
+    "full": "The queue is full. The API turns new orders away.",
+    "recovering": "The database is back. The queue drains, and no waiting order is lost."
+  }
+}

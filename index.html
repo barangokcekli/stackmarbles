@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>stackmarbles</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1f6f78; font-family: "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; color: #fff8e8; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  #top { position: fixed; left: clamp(20px, 4vw, 56px); top: clamp(18px, 4vh, 44px); max-width: min(560px, 86vw); pointer-events: none; }
+  h1 { margin: 0; font-size: clamp(24px, 3vw, 40px); line-height: 1.1; font-weight: 700; text-wrap: balance; }
+  #say { margin: 10px 0 0; font-size: clamp(15px, 1.35vw, 19px); line-height: 1.4; }
+  #kill { position: fixed; left: 50%; bottom: clamp(20px, 5vh, 48px); transform: translateX(-50%); border: 0; border-radius: 10px; padding: 14px 24px; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1; color: #15363b; background: #ffc931; cursor: pointer; white-space: nowrap; }
+  #kill[hidden] { display: none; }
+  #kill:hover { background: #ffd65f; }
+  #kill:focus-visible { outline: 3px solid #fff8e8; outline-offset: 3px; }
+  .tag { position: fixed; left: 0; top: 0; pointer-events: none; font-size: 15px; font-weight: 600; white-space: nowrap; text-align: center; will-change: transform; }
+  .tag.part { font-size: 12.5px; font-weight: 500; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="top"><h1 id="title"></h1><p id="say" aria-live="polite"></p></div>
+<button id="kill" type="button"></button>
+<script type="module">
+import { mode } from "/engine/runtime.js";
+import { start } from "/engine/scene.js";
+const name = mode.system.replace(/[^a-z0-9-]/gi, "");
+const file = await fetch(`/systems/${name}.json`);
+start(file.ok ? await file.json() : null);
+</script>
+</body>
+</html>
