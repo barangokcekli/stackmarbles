@@ -1,0 +1,26 @@
+name: Something is broken
+description: A page, a build or the skill does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: System file
+      description: The JSON file, or the name of the example. Remove private names first.
+      render: json
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of build.mjs
+      render: text
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Browser, operating system, Node version, and the agent if you used the skill
