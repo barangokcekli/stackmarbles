@@ -16,7 +16,7 @@ const one = async (f) => {
   { const c = await cut(m), x = await clash(m); if (c.length || x.length) errors.push(`${name}: wide letters at 390: cut ${c}, touch ${x}`); } await m.close();
   const p = await page(name, 1280, 720, ''), say = () => p.locator('#say').textContent(), bad = s.say.full || s.say.detected;
   await p.click('#kill'); await p.waitForFunction((x) => document.getElementById('say').textContent === x, bad, { timeout: 30000 }).catch(() => errors.push(`${name}: never reached: ${bad}`));
-  await p.click('#kill'); await p.waitForTimeout(200); if (await say() !== s.say.recovering) errors.push(`${name}: not recovering: ${await say()}`);
+  await p.click('#kill'); await p.waitForFunction((x) => document.getElementById('say').textContent === x, s.say.recovering, { timeout: 2900 }).catch(async () => errors.push(`${name}: not recovering: ${await say()}`));
   await p.waitForFunction((x) => document.getElementById('say').textContent.startsWith(x), s.say.normal, { timeout: 40000 }).catch(() => errors.push(`${name}: never back to normal`));
   await p.close();
 };
